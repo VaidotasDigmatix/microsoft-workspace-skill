@@ -81,7 +81,39 @@ Outlook Calendar, Email, Contacts, and To-Do integration via Microsoft Graph API
 
 ### Step 2: Save your credentials
 
+## One-command fast setup (recommended)
+
+```bash
+# 0) Put credentials in ~/.hermes/.env (preferred)
+# HERMES_MS_GRAPH_CLIENT_ID=...
+# HERMES_MS_GRAPH_CLIENT_SECRET=...
+# HERMES_MS_GRAPH_TENANT_ID=...
+
+# 1) Save creds + generate auth URL
+./scripts/setup-fast.sh
+
+# 2) After browser sign-in, paste redirect URL
+./scripts/setup-fast.sh --auth-code "PASTE_REDIRECT_URL"
+
+# 3) Verify
+./scripts/setup-fast.sh --check
+```
+
+## Manual setup (advanced)
+
 Use the auth script to save your credentials:
+
+```bash
+# Recommended explicit env var names (set in ~/.hermes/.env):
+# HERMES_MS_GRAPH_CLIENT_ID=...
+# HERMES_MS_GRAPH_CLIENT_SECRET=...
+# HERMES_MS_GRAPH_TENANT_ID=...
+
+# Then run (no secrets on CLI):
+./scripts/auth.sh
+```
+
+Or pass explicitly:
 
 ```bash
 ./scripts/auth.sh --client-id "YOUR_CLIENT_ID" --client-secret "YOUR_CLIENT_SECRET" --tenant-id "YOUR_TENANT_ID"
@@ -95,10 +127,13 @@ Or if using a personal Microsoft account (Hotmail/Outlook.com), you can omit the
 
 Credentials are saved to `~/.hermes/microsoft_client_secret.json`.
 
+> Tenant note: `scripts/setup.py` reads `tenant_id` from this file and uses tenant-specific authority (`https://login.microsoftonline.com/<tenant_id>`). For work/school accounts, set your Entra tenant ID. Use `consumers` only for personal Microsoft accounts.
+
 ### Step 3: Authorize your account
 
 ```bash
-# Get the auth URL
+# Get the auth URL (recommended redirect for Entra work accounts)
+export HERMES_MS_GRAPH_REDIRECT_URI="https://login.microsoftonline.com/common/oauth2/nativeclient"
 python3 scripts/setup.py --auth-url
 
 # Open the URL in your browser, sign in, and copy the redirect URL
@@ -248,6 +283,8 @@ $API user profile
 | `Token refresh failed` | Re-authorize: run `scripts/setup.py --auth-url` |
 | `AADSTS700016` | Wrong client_id or tenant_id in credentials |
 | `AADSTS65001` | Missing API permissions -- check Azure portal |
+| `AADSTS900971` (No reply address provided) | Add `Mobile and desktop applications` platform + redirect URI `https://login.microsoftonline.com/common/oauth2/nativeclient`, and use `HERMES_MS_GRAPH_REDIRECT_URI` when generating auth URL |
+| `AADSTS7000012` (grant for different tenant) | Ensure both setup and API scripts use same tenant ID in `~/.hermes/microsoft_client_secret.json`; re-run `auth.sh` with correct `--tenant-id` |
 | `$20` becomes `0` in subject | Use `safe_mail_send.sh` or write body to a temp file with `cat << 'EOF'` |
 | Attachment too large | Max 3MB for inline attachments. Compress or split the file |
 | `Insufficient privileges` | Need `Calendars.ReadWrite` permission in Azure |

@@ -20,6 +20,12 @@ def _load_config() -> dict:
     return {}
 
 
+def _authority_from_client_secret(config: dict) -> str:
+    """Build tenant-specific authority URL. Defaults to 'consumers'."""
+    tenant_id = (config or {}).get("tenant_id") or "consumers"
+    return f"https://login.microsoftonline.com/{tenant_id}"
+
+
 def _get_token() -> str:
     """Get a valid access token, refreshing if needed."""
     if not TOKEN_PATH.exists():
@@ -42,7 +48,7 @@ def _refresh_token(token: dict) -> dict:
     config = json.loads(CLIENT_SECRET_PATH.read_text())
     app = msal.PublicClientApplication(
         config["client_id"],
-        authority="https://login.microsoftonline.com/consumers",
+        authority=_authority_from_client_secret(config),
     )
 
     result = app.acquire_token_by_refresh_token(

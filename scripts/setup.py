@@ -11,6 +11,7 @@ Commands:
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -29,8 +30,12 @@ SCOPES = [
     "Contacts.Read",
 ]
 
-AUTHORITY = "https://login.microsoftonline.com/consumers"
-REDIRECT_URI = "http://localhost"
+REDIRECT_URI = os.environ.get("HERMES_MS_GRAPH_REDIRECT_URI", "http://localhost")
+
+def _authority_from_config(config: dict) -> str:
+    """Build tenant-specific authority URL. Defaults to 'consumers'."""
+    tenant_id = (config or {}).get("tenant_id") or "consumers"
+    return f"https://login.microsoftonline.com/{tenant_id}"
 REQUIRED_PACKAGES = ["msal"]
 
 
@@ -78,7 +83,7 @@ def check_auth():
     config = _load_client_secret()
     app = msal.PublicClientApplication(
         config["client_id"],
-        authority=AUTHORITY,
+        authority=_authority_from_config(config),
     )
 
     token = json.loads(TOKEN_PATH.read_text())
@@ -114,7 +119,7 @@ def get_auth_url():
     config = _load_client_secret()
     app = msal.ConfidentialClientApplication(
         config["client_id"],
-        authority=AUTHORITY,
+        authority=_authority_from_config(config),
         client_credential=config["client_secret"],
     )
 
@@ -140,7 +145,7 @@ def exchange_auth_code(code_or_url: str):
     config = _load_client_secret()
     app = msal.PublicClientApplication(
         config["client_id"],
-        authority=AUTHORITY,
+        authority=_authority_from_config(config),
     )
 
     # Extract code from URL if needed
