@@ -18,13 +18,39 @@ metadata:
 
 Outlook Calendar, Email, Contacts, and To-Do integration via Microsoft Graph API.
 
-## Quick Setup
+## Quick Setup (Recommended: one command)
+
+```bash
+# 0) Put credentials in ~/.hermes/.env (preferred names)
+# HERMES_MS_GRAPH_CLIENT_ID=...
+# HERMES_MS_GRAPH_CLIENT_SECRET=...
+# HERMES_MS_GRAPH_TENANT_ID=...
+
+# 1) Bootstrap + print auth URL
+./scripts/setup-fast.sh
+
+# 2) After browser sign-in, paste redirect URL
+./scripts/setup-fast.sh --auth-code "PASTE_REDIRECT_URL"
+
+# 3) Verify
+./scripts/setup-fast.sh --check
+```
+
+## Manual Setup (advanced)
 
 ```bash
 # Save credentials
-./scripts/auth.sh --client-id "YOUR_CLIENT_ID" --client-secret "YOUR_CLIENT_SECRET"
+# Preferred: set explicit env vars in ~/.hermes/.env and run auth.sh without args:
+#   HERMES_MS_GRAPH_CLIENT_ID=...
+#   HERMES_MS_GRAPH_CLIENT_SECRET=...
+#   HERMES_MS_GRAPH_TENANT_ID=...
+./scripts/auth.sh
 
+# Or pass directly
+./scripts/auth.sh --client-id "YOUR_CLIENT_ID" --client-secret "YOUR_CLIENT_SECRET" --tenant-id "YOUR_TENANT_ID"
 # Get auth URL and authorize
+# Recommended for Entra work accounts:
+export HERMES_MS_GRAPH_REDIRECT_URI="https://login.microsoftonline.com/common/oauth2/nativeclient"
 python3 scripts/setup.py --auth-url
 python3 scripts/setup.py --auth-code "PASTE_REDIRECT_URL"
 
@@ -32,10 +58,13 @@ python3 scripts/setup.py --auth-code "PASTE_REDIRECT_URL"
 ./scripts/auth.sh --check
 ```
 
+> Tenant note: for Entra work/school accounts, pass `--tenant-id` in `auth.sh`; the OAuth flow will then use that tenant authority. `consumers` is for personal Microsoft accounts only.
+
 See `README.md` for full Azure App Registration setup instructions.
 
 ## Scripts
 
+- `scripts/setup-fast.sh` -- One-command fast setup (env -> auth URL -> optional token exchange)
 - `scripts/microsoft_api.py` -- API wrapper CLI
 - `scripts/setup.py` -- OAuth2 setup (run once to authorize)
 - `scripts/auth.sh` -- Credential management and auth verification

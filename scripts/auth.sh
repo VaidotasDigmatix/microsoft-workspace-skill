@@ -18,9 +18,19 @@ CONFIG_FILE="$HERMES_HOME/microsoft_config.json"
 mkdir -p "$HERMES_HOME"
 
 ACTION="setup"
-CLIENT_ID=""
-CLIENT_SECRET=""
-TENANT_ID="consumers"
+# Auto-load ~/.hermes/.env if present so users can run auth.sh directly after editing .env
+if [[ -f "$HERMES_HOME/.env" ]]; then
+    set -a
+    # shellcheck disable=SC1090
+    source "$HERMES_HOME/.env"
+    set +a
+fi
+
+# Explicit, self-documenting env var names (preferred)
+# Backward-compatible aliases are supported below.
+CLIENT_ID="${HERMES_MS_GRAPH_CLIENT_ID:-${MS_GRAPH_CLIENT_ID:-${MICROSOFT_GRAPH_CLIENT_ID:-}}}"
+CLIENT_SECRET="${HERMES_MS_GRAPH_CLIENT_SECRET:-${MS_GRAPH_CLIENT_SECRET:-${MICROSOFT_GRAPH_CLIENT_SECRET:-}}}"
+TENANT_ID="${HERMES_MS_GRAPH_TENANT_ID:-${MS_GRAPH_TENANT_ID:-${MICROSOFT_GRAPH_TENANT_ID:-consumers}}}"
 SENDER_NAME=""
 AGENT_NAME=""
 
@@ -40,15 +50,26 @@ while [[ $# -gt 0 ]]; do
             echo "  auth.sh --client-id ID --client-secret SECRET [--tenant-id TENANT]"
             echo "  auth.sh --check"
             echo "  auth.sh --config --name 'Your Name' --agent 'AgentName'"
+            echo "  auth.sh              # reads credentials from env vars if set"
             echo ""
             echo "Options:"
             echo "  --client-id       Azure App Registration client ID"
             echo "  --client-secret   Azure App Registration client secret"
-            echo "  --tenant-id       Azure tenant ID (default: 'consumers' for personal accounts)"
+            echo "  --tenant-id       Azure tenant ID (default: env var or 'consumers')"
             echo "  --check           Verify existing auth is working"
             echo "  --config          Set sender name and agent name for calendar invites"
             echo "  --name            Your display name (used in invite sign-offs)"
             echo "  --agent           Your AI agent's name (used in invite footer)"
+            echo ""
+            echo "Environment variables (preferred explicit names):"
+            echo "  HERMES_MS_GRAPH_CLIENT_ID"
+            echo "  HERMES_MS_GRAPH_CLIENT_SECRET"
+            echo "  HERMES_MS_GRAPH_TENANT_ID"
+            echo ""
+            echo "Also accepted (aliases):"
+            echo "  MS_GRAPH_CLIENT_ID / MICROSOFT_GRAPH_CLIENT_ID"
+            echo "  MS_GRAPH_CLIENT_SECRET / MICROSOFT_GRAPH_CLIENT_SECRET"
+            echo "  MS_GRAPH_TENANT_ID / MICROSOFT_GRAPH_TENANT_ID"
             exit 0
             ;;
         *) echo "Unknown arg: $1"; exit 1 ;;
